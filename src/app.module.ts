@@ -7,24 +7,18 @@ import { HealthModule } from './health/health.module';
 import { MetricsModule } from './metrics/metrics.module';
 import { CacheModule } from './infra/cache.module';
 import { dataSourceOptions } from './ormconfig';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
-    ThrottlerModule.forRoot([{
-      ttl: 60000,
-      limit: 10,
-    }]),
+    ThrottlerModule.forRoot([{ ttl: 60000, limit: 10 }]),
     CacheModule,
     TypeOrmModule.forRoot(dataSourceOptions),
+    AuthModule,
     UsersModule,
     HealthModule,
     MetricsModule,
   ],
-  providers: [
-    {
-      provide: APP_GUARD,
-      useClass: ThrottlerGuard,
-    },
-  ],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

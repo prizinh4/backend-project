@@ -1,6 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, DataSource } from 'typeorm';
+import { Repository, DataSource, EntityManager } from 'typeorm';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Cache } from 'cache-manager';
 import { User } from './user.entity';
@@ -26,7 +26,6 @@ export class UsersService {
 
     cacheMisses.inc();
     
-    // Force read from replica by using getManager with read replication
     const slaveQueryRunner = this.dataSource.createQueryRunner('slave');
     
     try {
@@ -44,5 +43,17 @@ export class UsersService {
     } finally {
       await slaveQueryRunner.release();
     }
+  }
+
+  async findByEmail(email: string): Promise<User | null> {
+    return await this.userRepository.findOne({ where: { email } });
+  }
+
+  async createUser(manager: EntityManager, dto: { name: string; email: string }): Promise<User> {
+    const user = manager.create(User, {
+      name: dto.name,
+      email: dto.email,
+    });
+    return await manager.save(user);
   }
 }

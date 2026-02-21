@@ -1,5 +1,7 @@
 import { DataSourceOptions } from 'typeorm';
 import { User } from './users/user.entity';
+import { UserCredential } from './auth/entities/user-credential.entity';
+import { RefreshToken } from './auth/entities/refresh-token.entity';
 
 export const dataSourceOptions: DataSourceOptions = {
   type: 'postgres',
@@ -21,6 +23,6 @@ export const dataSourceOptions: DataSourceOptions = {
       },
     ],
   },
-  entities: [User],
+  entities: [User, UserCredential, RefreshToken],
   synchronize: process.env.APP_INSTANCE === '1' || !process.env.APP_INSTANCE,
 };
