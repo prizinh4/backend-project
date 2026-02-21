@@ -8,6 +8,7 @@ import { MetricsModule } from './metrics/metrics.module';
 import { CacheModule } from './infra/cache.module';
 import { dataSourceOptions } from './ormconfig';
 import { AuthModule } from './auth/auth.module';
+import { TasksModule } from './tasks/tasks.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { AuthModule } from './auth/auth.module';
     TypeOrmModule.forRoot(dataSourceOptions),
     AuthModule,
     UsersModule,
+    TasksModule,
     HealthModule,
     MetricsModule,
   ],
