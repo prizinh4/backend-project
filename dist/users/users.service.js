@@ -20,9 +20,10 @@ const cache_manager_1 = require("@nestjs/cache-manager");
 const user_entity_1 = require("./user.entity");
 const prometheus_1 = require("../metrics/prometheus");
 let UsersService = class UsersService {
-    constructor(userRepository, cacheManager) {
+    constructor(userRepository, cacheManager, dataSource) {
         this.userRepository = userRepository;
         this.cacheManager = cacheManager;
+        this.dataSource = dataSource;
     }
     async findAll(page = 1, limit = 10) {
         const cacheKey = `users_page_${page}_limit_${limit}`;
@@ -32,13 +33,23 @@ let UsersService = class UsersService {
             return cached;
         }
         prometheus_1.cacheMisses.inc();
-        const [data, total] = await this.userRepository.findAndCount({
-            skip: (page - 1) * limit,
-            take: limit,
-        });
-        const result = { data, total, page, last_page: Math.ceil(total / limit) };
-        await this.cacheManager.set(cacheKey, result, 300);
-        return result;
+        // Force read from replica by using getManager with read replication
+        const slaveQueryRunner = this.dataSource.createQueryRunner('slave');
+        try {
+            await slaveQueryRunner.connect();
+            const [data, total] = await slaveQueryRunner.manager
+                .getRepository(user_entity_1.User)
+                .createQueryBuilder('user')
+                .skip((page - 1) * limit)
+                .take(limit)
+                .getManyAndCount();
+            const result = { data, total, page, last_page: Math.ceil(total / limit) };
+            await this.cacheManager.set(cacheKey, result, 300);
+            return result;
+        }
+        finally {
+            await slaveQueryRunner.release();
+        }
     }
 };
 exports.UsersService = UsersService;
@@ -46,6 +57,6 @@ exports.UsersService = UsersService = __decorate([
     (0, common_1.Injectable)(),
     __param(0, (0, typeorm_1.InjectRepository)(user_entity_1.User)),
     __param(1, (0, common_1.Inject)(cache_manager_1.CACHE_MANAGER)),
-    __metadata("design:paramtypes", [typeorm_2.Repository, Object])
+    __metadata("design:paramtypes", [typeorm_2.Repository, Object, typeorm_2.DataSource])
 ], UsersService);
 //# sourceMappingURL=users.service.js.map
